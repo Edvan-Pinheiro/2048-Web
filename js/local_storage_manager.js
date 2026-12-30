@@ -19,8 +19,8 @@ window.fakeStorage = {
 };
 
 function LocalStorageManager() {
-  this.bestScoreKey     = "bestScore";
-  this.gameStateKey     = "gameState";
+  this.bestScoreKey = "bestScore";
+  this.gameStateKey = "gameState";
 
   var supported = this.localStorageSupported();
   this.storage = supported ? window.localStorage : window.fakeStorage;
@@ -28,7 +28,6 @@ function LocalStorageManager() {
 
 LocalStorageManager.prototype.localStorageSupported = function () {
   var testKey = "test";
-
   try {
     var storage = window.localStorage;
     storage.setItem(testKey, "1");
@@ -39,23 +38,38 @@ LocalStorageManager.prototype.localStorageSupported = function () {
   }
 };
 
-// Best score getters/setters
 LocalStorageManager.prototype.getBestScore = function () {
-  return this.storage.getItem(this.bestScoreKey) || 0;
+  var raw = Number(this.storage.getItem(this.bestScoreKey) || 0);
+  return Number.isFinite(raw) ? raw : 0;
 };
 
 LocalStorageManager.prototype.setBestScore = function (score) {
-  this.storage.setItem(this.bestScoreKey, score);
+  this.storage.setItem(this.bestScoreKey, String(score));
 };
 
-// Game state getters/setters and clearing
 LocalStorageManager.prototype.getGameState = function () {
   var stateJSON = this.storage.getItem(this.gameStateKey);
-  return stateJSON ? JSON.parse(stateJSON) : null;
+  if (!stateJSON) {
+    return null;
+  }
+  try {
+    var parsed = JSON.parse(stateJSON);
+    if (!parsed || !parsed.grid || !Array.isArray(parsed.grid.cells)) {
+      return null;
+    }
+    return parsed;
+  } catch (err) {
+    this.clearGameState();
+    return null;
+  }
 };
 
 LocalStorageManager.prototype.setGameState = function (gameState) {
-  this.storage.setItem(this.gameStateKey, JSON.stringify(gameState));
+  try {
+    this.storage.setItem(this.gameStateKey, JSON.stringify(gameState));
+  } catch (err) {
+    // noop
+  }
 };
 
 LocalStorageManager.prototype.clearGameState = function () {
